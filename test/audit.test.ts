@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -29,6 +31,29 @@ test("CLI exit codes are 0, 1, and 2", async () => {
   assert.equal(await runCli([failing, "--json"]), 1);
   assert.equal(await runCli([]), 2);
   assert.equal(await runCli([path.join(root, "examples", "missing-site")]), 2);
+});
+
+test("--fail-on-warn changes the CLI verdict without changing findings", async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "geo-ready-lint-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(path.join(dir, "index.html"), "<h1>Missing description and JSON-LD</h1>");
+  const report = await auditDir(dir);
+  assert.equal(report.passed, true);
+  assert.ok(report.summary.warnings > 0);
+
+  let output = "";
+  t.mock.method(console, "log", (text: string) => { output = text; });
+  assert.equal(await runCli([dir, "--json"]), 0);
+  assert.deepEqual(JSON.parse(output), report);
+  assert.equal(await runCli([dir, "--json", "--fail-on-warn"]), 1);
+  assert.deepEqual(JSON.parse(output), { ...report, passed: false });
+  assert.equal(await runCli([dir, "--fail-on-warn"]), 1);
+  assert.match(output, /^\[FAIL\]/);
+
+  assert.equal(await runCli([passing, "--fail-on-warn"]), 0);
+  assert.equal(await runCli([failing, "--fail-on-warn"]), 1);
+  assert.equal(await runCli([path.join(dir, "missing"), "--fail-on-warn"]), 2);
+  assert.equal(await runCli([dir, "--fail-on-info"]), 2);
 });
 
 test("auditUrl reads page HTML, robots.txt, llms.txt, and X-Robots-Tag", async () => {

@@ -4,9 +4,10 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { AuditInputError, auditDir, auditUrl, type AuditResult } from "./audit.js";
 
-const USAGE = `Usage: geo-ready-lint <url-or-dir> [--json] [--timeout <ms>]
+const USAGE = `Usage: geo-ready-lint <url-or-dir> [--json] [--fail-on-warn] [--timeout <ms>]
 
   --json           Emit machine-readable JSON
+  --fail-on-warn   Fail on warnings as well as errors
   --timeout <ms>   Live URL timeout (default: 8000)
   -h, --help       Print usage
   -v, --version    Print package version`;
@@ -42,6 +43,7 @@ export async function runCli(argv: string[]): Promise<0 | 1 | 2> {
       allowPositionals: true,
       options: {
         json: { type: "boolean", default: false },
+        "fail-on-warn": { type: "boolean", default: false },
         timeout: { type: "string" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
@@ -79,9 +81,12 @@ export async function runCli(argv: string[]): Promise<0 | 1 | 2> {
 
   try {
     const isUrl = /^https?:\/\//i.test(target);
-    const result = isUrl
+    const audit = isUrl
       ? await auditUrl(target, { timeout })
       : await auditDir(target, { timeout });
+    const result = parsed.values["fail-on-warn"] && audit.summary.warnings > 0
+      ? { ...audit, passed: false }
+      : audit;
     console.log(parsed.values.json ? JSON.stringify(result, null, 2) : formatHuman(result));
     return result.passed ? 0 : 1;
   } catch (err) {

@@ -22,7 +22,7 @@ Implement only the v0.1.0 rules in `SPEC.md`. Keep findings deterministic and hi
 1. **Zero runtime dependencies.** Node.js 20+ built-ins only (`fetch`, `node:fs`, `node:path`, `node:url`, `node:util`). `package.json` must not grow a `dependencies` block. Dev dependencies stay limited to TypeScript and `@types/node`. Tests use `node:test`.
 2. **600-line ceiling.** Total lines under `src/` must stay at or below 600 for v0.1.0. Prefer flat, readable functions over helpers, classes, or extra files.
 3. **Single-command local gate.** `npm run check` runs `lint -> typecheck -> test -> build`. Every step must exit `0`. Do not add live network calls to this gate.
-4. **Deterministic CLI.** Support `--json`. Exit codes: `0` pass (warnings and info allowed), `1` one or more `error` findings, `2` runtime, network, or invalid-argument error.
+4. **Deterministic CLI.** Support `--json`. Exit codes: `0` pass (warnings allowed by default, info always allowed), `1` one or more `error` findings or a warning with `--fail-on-warn`, `2` runtime, network, or invalid-argument error.
 5. **3-file context contract.** Keep `README.md` (humans, quiet Yosr AI footer), `llms.txt` (`llmstxt.org` v2), and this file in sync when flags, rules, or exit codes change. Do not edit `SPEC.md` without Tech Lead sign-off.
 
 ## Forbidden Patterns

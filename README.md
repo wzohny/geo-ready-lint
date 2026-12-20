@@ -15,6 +15,7 @@ Audit a live `http://` or `https://` URL, or a local directory that contains `in
 
 - `<url-or-dir>`: Live URL or local directory
 - `--json`: Machine-readable JSON on stdout
+- `--fail-on-warn`: Fail on warnings as well as errors, for example `npx geo-ready-lint ./dist --fail-on-warn`
 - `--timeout <ms>`: Live URL request timeout (default: `8000`)
 - `--help`, `-h`: Print usage
 - `--version`, `-v`: Print package version
@@ -48,9 +49,11 @@ const local = await auditDir("./dist");
 
 ## Exit Codes
 
-- `0`: Pass (zero `error` findings; `warn` and `info` do not fail)
-- `1`: One or more `error` findings
+- `0`: Pass (warnings pass by default; informational findings always pass)
+- `1`: One or more errors, or a warning when `--fail-on-warn` is set
 - `2`: Runtime, network, or invalid-argument error
+
+The CLI's `PASS`/`FAIL` label and JSON `passed` field follow the selected policy. The flag does not change finding severities, counts or library results.
 
 ## Development
 

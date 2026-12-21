@@ -7,13 +7,14 @@ Zero-dependency CLI and library that checks whether a webpage or local static bu
 ```bash
 npx geo-ready-lint https://example.com
 npx geo-ready-lint ./dist --json
+npx geo-ready-lint ./dist/about.html
 ```
 
-Audit a live `http://` or `https://` URL, or a local directory that contains `index.html` and optional `robots.txt` / `llms.txt`.
+Audit a live `http://` or `https://` URL, a local directory containing `index.html`, or a single local `.html` file. Local audits look for optional `robots.txt` and `llms.txt` next to the HTML file.
 
 ## CLI Options
 
-- `<url-or-dir>`: Live URL or local directory
+- `<url-or-dir-or-html-file>`: Live URL, local directory, or local `.html` file
 - `--json`: Machine-readable JSON on stdout
 - `--fail-on-warn`: Fail on warnings as well as errors, for example `npx geo-ready-lint ./dist --fail-on-warn`
 - `--timeout <ms>`: Live URL request timeout (default: `8000`)
@@ -23,10 +24,11 @@ Audit a live `http://` or `https://` URL, or a local directory that contains `in
 ## Library
 
 ```ts
-import { auditDir, auditUrl } from "geo-ready-lint";
+import { auditDir, auditFile, auditUrl } from "geo-ready-lint";
 
 const live = await auditUrl("https://example.com");
 const local = await auditDir("./dist");
+const page = await auditFile("./dist/about.html");
 ```
 
 ## Rules (v0.1.0)

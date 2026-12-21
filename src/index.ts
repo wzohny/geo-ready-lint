@@ -1,4 +1,4 @@
-export { auditDir, auditUrl } from "./audit.js";
+export { auditDir, auditFile, auditUrl } from "./audit.js";
 export type {
   AuditMode,
   AuditOptions,

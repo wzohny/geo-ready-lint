@@ -7,10 +7,10 @@
 ## Usage
 
 ```bash
-npx geo-ready-lint <url-or-dir> [--json] [--fail-on-warn] [--timeout <ms>]
+npx geo-ready-lint <url-or-dir-or-html-file> [--json] [--fail-on-warn] [--timeout <ms>]
 ```
 
-- `<url-or-dir>`: `http://` or `https://` URL for live mode, or a local directory containing `index.html` and optional `robots.txt` / `llms.txt`.
+- `<url-or-dir-or-html-file>`: Live `http://` or `https://` URL, local directory containing `index.html`, or a single `.html` file. Local audits read optional `robots.txt` and `llms.txt` next to the HTML file.
 - `--json`: emit the SPEC JSON object to stdout instead of the human report.
 - `--fail-on-warn`: also fail the CLI on warnings. The JSON `passed` field reflects this policy without changing finding severities.
 - `--timeout <ms>`: live request timeout. Default `8000`.
@@ -18,14 +18,15 @@ npx geo-ready-lint <url-or-dir> [--json] [--fail-on-warn] [--timeout <ms>]
 
 Exit codes: `0` pass, `1` one or more errors or a warning with `--fail-on-warn`, `2` runtime, network, or invalid-argument error. Warnings pass by default. Informational findings never fail a run.
 
-JSON fields: `target`, `mode` (`url` or `dir`), `passed`, `summary.errors`, `summary.warnings`, `summary.info`, and `findings[]` of `{ id, severity, message, hint }`.
+JSON fields: `target`, `mode` (`url`, `dir`, or `file`), `passed`, `summary.errors`, `summary.warnings`, `summary.info`, and `findings[]` of `{ id, severity, message, hint }`.
 
 Library:
 
 ```ts
-import { auditDir, auditUrl } from "geo-ready-lint";
+import { auditDir, auditFile, auditUrl } from "geo-ready-lint";
 await auditUrl("https://example.com", { timeout: 8000 });
 await auditDir("./dist");
+await auditFile("./dist/about.html");
 ```
 
 ## Rules

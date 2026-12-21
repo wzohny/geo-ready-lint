@@ -6,11 +6,11 @@ Read `SPEC.md` in full before changing code. This file is the contributing-agent
 
 Keep v0.1.0 inside the shipped tree. Do not add modules that turn this utility into a crawler, renderer, or platform.
 
-- `src/index.ts` — Public library exports (`auditUrl`, `auditDir`) and shared types only.
+- `src/index.ts` — Public library exports (`auditUrl`, `auditDir`, `auditFile`) and shared types only.
 - `src/cli.ts` — Argument parsing, human/`--json` formatting, and exit codes. No rule logic.
 - `src/robots.ts` — Deterministic `robots.txt` parser and AI bot checks (`BOT_SEARCH_BLOCKED`, `BOT_TRAINING_BLOCKED`, `SITEMAP_STATUS`).
 - `src/html.ts` — Raw HTML checks for headers/meta robots, JS-shell readiness, canonical, and JSON-LD, including `@graph` and top-level arrays and article author/freshness checks.
-- `src/audit.ts` — Orchestrator for live URL mode (`fetch` of the page, `/robots.txt`, `/llms.txt`) and local directory mode.
+- `src/audit.ts` — Orchestrator for live URL mode (`fetch` of the page, `/robots.txt`, `/llms.txt`) and local directory/single HTML file modes.
 - `test/robots.test.ts`, `test/html.test.ts`, `test/audit.test.ts` — `node:test` coverage. No live network in unit tests; URL-mode tests use a local HTTP server.
 - `examples/passing-site/`, `examples/failing-site/`, `examples/run-examples.mjs` — Offline fixtures executed by `npm run check`.
 - `scripts/lint.mjs` — Zero-dependency lint: no runtime `dependencies`, no forbidden imports, `src/` line ceiling.

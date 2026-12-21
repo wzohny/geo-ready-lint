@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { auditDir, auditUrl } from "../src/index.js";
+import { auditDir, auditFile, auditUrl } from "../src/index.js";
 import { runCli } from "../src/cli.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -24,6 +24,29 @@ test("auditDir passes the clean fixture and fails the broken fixture", async () 
   for (const id of ["BOT_SEARCH_BLOCKED", "HEADER_NOINDEX", "EMPTY_JS_SHELL", "JSONLD_INVALID"]) {
     assert.equal(fail.findings.some((item) => item.id === id), true, id);
   }
+});
+
+test("auditFile checks its own HTML and optional sibling metadata", async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "geo-ready-lint-file-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const page = path.join(dir, "about.html");
+  writeFileSync(page, readFileSync(path.join(passing, "index.html")));
+  writeFileSync(path.join(dir, "index.html"), '<meta name="robots" content="noindex">');
+
+  const pass = await auditFile(page);
+  assert.equal(pass.mode, "file");
+  assert.equal(pass.target, page);
+  assert.equal(pass.passed, true);
+  assert.equal(await runCli([page, "--json"]), 0);
+  assert.equal((await auditDir(dir)).passed, false);
+
+  writeFileSync(path.join(dir, "robots.txt"), "User-agent: OAI-SearchBot\nDisallow: /about.html\n");
+  writeFileSync(path.join(dir, "llms.txt"), "# Local About Page\n");
+  const blocked = await auditFile(page);
+  assert.ok(blocked.findings.some((item) => item.id === "BOT_SEARCH_BLOCKED"));
+  assert.ok(blocked.findings.some((item) => item.id === "LLMS_TXT_STATUS" && item.message.includes("starts with an H1")));
+  assert.equal(await runCli([page]), 1);
+  assert.equal(await runCli([path.join(dir, "missing.html"), "--json"]), 2);
 });
 
 test("CLI exit codes are 0, 1, and 2", async () => {

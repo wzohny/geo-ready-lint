@@ -4,7 +4,7 @@ import { inspectHtml } from "./html.js";
 import { inspectRobots } from "./robots.js";
 
 export type Severity = "error" | "warn" | "info";
-export type AuditMode = "url" | "dir";
+export type AuditMode = "url" | "dir" | "file";
 
 export interface AuditOptions {
   timeout?: number;
@@ -132,6 +132,15 @@ export async function auditUrl(url: string, options?: AuditOptions): Promise<Aud
   return finalize(url, "url", findings);
 }
 
+function auditLocal(target: string, filePath: string, mode: "dir" | "file"): AuditResult {
+  const parent = path.dirname(filePath);
+  return finalize(target, mode, [
+    ...inspectHtml(readFileSync(filePath, "utf8"), { live: false }),
+    ...inspectRobots(readOptional(path.join(parent, "robots.txt")), mode === "dir" ? "/" : `/${path.basename(filePath)}`),
+    llmsStatus(readOptional(path.join(parent, "llms.txt")), "llms.txt"),
+  ]);
+}
+
 export async function auditDir(dirPath: string, _options?: AuditOptions): Promise<AuditResult> {
   const resolved = path.resolve(dirPath);
   if (!existsSync(resolved) || !statSync(resolved).isDirectory()) {
@@ -140,9 +149,13 @@ export async function auditDir(dirPath: string, _options?: AuditOptions): Promis
   const indexPath = path.join(resolved, "index.html");
   if (!existsSync(indexPath)) throw new AuditInputError(`Missing index.html in ${dirPath}`);
 
-  return finalize(dirPath, "dir", [
-    ...inspectHtml(readFileSync(indexPath, "utf8"), { live: false }),
-    ...inspectRobots(readOptional(path.join(resolved, "robots.txt")), "/"),
-    llmsStatus(readOptional(path.join(resolved, "llms.txt")), "llms.txt"),
-  ]);
+  return auditLocal(dirPath, indexPath, "dir");
+}
+
+export async function auditFile(filePath: string, _options?: AuditOptions): Promise<AuditResult> {
+  const resolved = path.resolve(filePath);
+  if (path.extname(resolved).toLowerCase() !== ".html" || !statSync(resolved, { throwIfNoEntry: false })?.isFile()) {
+    throw new AuditInputError(`HTML file not found: ${filePath}`);
+  }
+  return auditLocal(filePath, resolved, "file");
 }

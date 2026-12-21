@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
+import { extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { AuditInputError, auditDir, auditUrl, type AuditResult } from "./audit.js";
+import { AuditInputError, auditDir, auditFile, auditUrl, type AuditResult } from "./audit.js";
 
-const USAGE = `Usage: geo-ready-lint <url-or-dir> [--json] [--fail-on-warn] [--timeout <ms>]
+const USAGE = `Usage: geo-ready-lint <url-or-dir-or-html-file> [--json] [--fail-on-warn] [--timeout <ms>]
 
   --json           Emit machine-readable JSON
   --fail-on-warn   Fail on warnings as well as errors
@@ -81,9 +82,11 @@ export async function runCli(argv: string[]): Promise<0 | 1 | 2> {
 
   try {
     const isUrl = /^https?:\/\//i.test(target);
+    const isHtmlFile = !isUrl && extname(target).toLowerCase() === ".html"
+      && !statSync(target, { throwIfNoEntry: false })?.isDirectory();
     const audit = isUrl
       ? await auditUrl(target, { timeout })
-      : await auditDir(target, { timeout });
+      : isHtmlFile ? await auditFile(target) : await auditDir(target, { timeout });
     const result = parsed.values["fail-on-warn"] && audit.summary.warnings > 0
       ? { ...audit, passed: false }
       : audit;

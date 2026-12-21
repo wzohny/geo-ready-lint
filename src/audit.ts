@@ -78,7 +78,7 @@ async function fetchTimed(url: string, timeout: number): Promise<Response> {
   return fetch(url, {
     redirect: "follow",
     signal: AbortSignal.timeout(timeout),
-    headers: { "user-agent": "geo-ready-lint/0.1.2" },
+    headers: { "user-agent": "geo-ready-lint/0.1.3" },
   });
 }
 

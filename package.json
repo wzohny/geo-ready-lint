@@ -1,6 +1,6 @@
 {
   "name": "geo-ready-lint",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Zero-dependency CLI and library that checks whether a page is technically legible to AI search crawlers",
   "license": "MIT",
   "author": "Wael Zohny",
